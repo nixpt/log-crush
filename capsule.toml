@@ -1,0 +1,11 @@
+[capsule]
+name        = "log"
+version     = "0.1.0"
+description = "Pure-Crush structured logger (zero capabilities): levels, automatic secret redaction, text / JSON / crush-diagnostics NDJSON output."
+entry       = "src/log.crush"
+language    = "crush"
+category    = "library"
+
+[capabilities]
+required = []
+optional = []

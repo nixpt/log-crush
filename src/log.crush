@@ -1,0 +1,127 @@
+// ============================================================================
+// log.crush — Pure-Crush Structured Redacted Logger (Zero Capabilities)
+// ============================================================================
+// API:
+//   - logger_new(name, min_level, fmt)  -> fmt: "text" | "json" | "diag"
+//   - logger_redact_key(lg, key_substr) -> adds custom secret redaction pattern
+//   - log_format(lg, level, msg, fields)-> formatted string ("" if below min_level)
+//   - log_debug / log_info / log_warn / log_error(lg, msg, fields)
+// ============================================================================
+
+fn level_rank(lvl) {
+    let l = str.to_lower(lvl)
+    if l == "debug" {
+        return 10
+    }
+    if l == "info" {
+        return 20
+    }
+    if l == "warn" || l == "warning" {
+        return 30
+    }
+    if l == "error" {
+        return 40
+    }
+    return 20
+}
+
+fn logger_new(name, min_level, fmt) {
+    let default_redact = ["password", "secret", "token", "api_key", "private_key", "authorization", "master_key"]
+    return {"name": name, "min_level": str.to_lower(min_level), "fmt": fmt, "redact": default_redact}
+}
+
+fn logger_redact_key(lg, pattern) {
+    let arr = lg.redact
+    arr.push(str.to_lower(pattern))
+    return lg
+}
+
+fn should_redact(lg, key) {
+    let lk = str.to_lower(key)
+    let pats = lg.redact
+    for i in 0..len(pats) {
+        if str.contains(lk, pats[i]) {
+            return true
+        }
+    }
+    return false
+}
+
+fn sanitize_fields(lg, fields) {
+    let out = {}
+    let ks = collections.keys(fields)
+    for i in 0..len(ks) {
+        let k = ks[i]
+        if should_redact(lg, k) {
+            out[k] = "<redacted>"
+        } else {
+            out[k] = fields[k]
+        }
+    }
+    return out
+}
+
+fn log_format(lg, level, msg, fields) {
+    if level_rank(level) < level_rank(lg.min_level) {
+        return ""
+    }
+    let clean = sanitize_fields(lg, fields)
+    let lvl = str.to_lower(level)
+    if lg.fmt == "json" {
+        let rec = {"level": lvl, "logger": lg.name, "msg": msg, "fields": clean}
+        return json.stringify(rec)
+    }
+    if lg.fmt == "diag" {
+        let diag_lvl = "note"
+        if lvl == "warn" || lvl == "warning" {
+            diag_lvl = "warning"
+        } else {
+            if lvl == "error" {
+                diag_lvl = "error"
+            }
+        }
+        let ks = collections.keys(clean)
+        let full_msg = msg
+        if len(ks) > 0 {
+            full_msg = msg + " " + json.stringify(clean)
+        }
+        let rec = {"code": "LOG-" + str.to_upper(lvl), "level": diag_lvl, "file": lg.name, "line": 0, "col": 0, "message": full_msg, "hint": ""}
+        return json.stringify(rec)
+    }
+    // Default: "text"
+    let ks = collections.keys(clean)
+    let kv = []
+    for i in 0..len(ks) {
+        let k = ks[i]
+        kv.push(k + "=" + conv.to_str(clean[k]))
+    }
+    let line = "[" + str.to_upper(lvl) + "] " + lg.name + ": " + msg
+    if len(kv) > 0 {
+        line = line + " " + str.join(kv, " ")
+    }
+    return line
+}
+
+fn log_emit(lg, level, msg, fields) {
+    let line = log_format(lg, level, msg, fields)
+    if str.len(line) > 0 {
+        print(line)
+    }
+    return line
+}
+
+fn log_debug(lg, msg, fields) {
+    return log_emit(lg, "debug", msg, fields)
+}
+
+fn log_info(lg, msg, fields) {
+    return log_emit(lg, "info", msg, fields)
+}
+
+fn log_warn(lg, msg, fields) {
+    return log_emit(lg, "warn", msg, fields)
+}
+
+fn log_error(lg, msg, fields) {
+    return log_emit(lg, "error", msg, fields)
+}

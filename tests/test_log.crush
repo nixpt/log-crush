@@ -1,0 +1,33 @@
+import log { logger_new, logger_redact_key, log_format }
+import crush_test { suite_new, suite_test, suite_run, assert_eq, assert_contains, assert_false }
+
+fn main() {
+    let s = suite_new("log.crush", "tests/test_log.crush")
+
+    suite_test(s, "level filtering and text formatting with secret redaction", || {
+        let lg = logger_new("auth", "info", "text")
+        logger_redact_key(lg, "cookie")
+        assert_eq(log_format(lg, "debug", "hidden", {}), "", "debug filtered")
+        let out = log_format(lg, "info", "login", {"user": "ada", "password": "s3cr3t", "session_cookie": "xyz"})
+        assert_contains(out, "[INFO] auth: login", "prefix")
+        assert_contains(out, "user=ada", "safe field")
+        assert_contains(out, "password=<redacted>", "default redacted")
+        assert_contains(out, "session_cookie=<redacted>", "custom redacted")
+        assert_false(str.contains(out, "s3cr3t"), "secret never appears")
+    })
+
+    suite_test(s, "json and crush-diagnostics NDJSON output", || {
+        let lg_js = logger_new("vault", "warn", "json")
+        let j = log_format(lg_js, "error", "seal failed", {"api_key": "k123", "code": 500})
+        let p = json.parse(j)
+        assert_eq(p.level, "error", "json level")
+        assert_eq(p.fields.api_key, "<redacted>", "json redacted")
+        assert_eq(p.fields.code, 500, "json int field")
+
+        let lg_d = logger_new("vault", "info", "diag")
+        let d = log_format(lg_d, "error", "revoked suite", {"suite": "v0"})
+        assert_contains(d, "{\"code\":\"LOG-ERROR\",\"level\":\"error\",\"file\":\"vault\",\"line\":0,\"col\":0,", "canonical 7-field diag")
+    })
+
+    suite_run(s, "text", "")
+}
