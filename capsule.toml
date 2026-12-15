@@ -1,11 +1,11 @@
 [capsule]
 name        = "log"
-version     = "0.1.0"
-description = "Pure-Crush structured logger (zero capabilities): levels, automatic secret redaction, text / JSON / crush-diagnostics NDJSON output."
+version     = "0.1.1"
+description = "Pure-Crush structured logger (needs only io.print, to write log lines): levels, automatic secret redaction, text / JSON / crush-diagnostics NDJSON output."
 entry       = "src/log.crush"
 language    = "crush"
 category    = "library"
 
 [capabilities]
-required = []
+required = ["io.print"]
 optional = []

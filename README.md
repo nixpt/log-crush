@@ -1,6 +1,6 @@
 # log
 
-Pure-Crush structured logger (zero capabilities): levels, automatic secret redaction, text / JSON / crush-diagnostics NDJSON output.
+Pure-Crush structured logger (needs only io.print, to write log lines): levels, automatic secret redaction, text / JSON / crush-diagnostics NDJSON output.
 
 ## Use
 
@@ -10,11 +10,11 @@ Add it to your `capsule.toml`:
 [[dependencies]]
 name = "log"
 git  = "https://github.com/nixpt/log-crush"
-tag  = "v0.1.0"
+tag  = "v0.1.1"
 ```
 
-then `import log` in your program. The library needs no capabilities unless its
-`capsule.toml` says otherwise.
+then `import log` in your program. `log_emit` and the level helpers print each line, so
+the program needs the `io.print` capability (`--cap io.print`); `log_format` alone does not print.
 
 ## Tests
 
