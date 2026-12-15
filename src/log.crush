@@ -1,5 +1,5 @@
 // ============================================================================
-// log.crush — Pure-Crush Structured Redacted Logger (Zero Capabilities)
+// log.crush — Pure-Crush Structured Redacted Logger (needs io.print)
 // ============================================================================
 // API:
 //   - logger_new(name, min_level, fmt)  -> fmt: "text" | "json" | "diag"
